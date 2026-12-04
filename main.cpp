@@ -1,46 +1,41 @@
 #include "test_functions.hpp"
 #include <iomanip>
+#include <omp.h>
+#include <iostream>
+#include "include_test_f.hpp"
 
-
-
-
+//TODO: MAKE UNIVERSAL USE OPENMP SETTING
 int main()
 {   
-    namespace mxn = machx;
+    using namespace mach;
     try
     {
-        //mxn::test_masking();
-        //mxn::test_view();
-        //mxn::test_view_safety();
-        //mxn::test_operators();
-        mxn::speed_test(4128, 4128, 10);
-        //mxn::test_threads();
-        mxn::devep_test_ground();
-        //mxn::test_data_manip();
-        //mxn::flag_test();
-        //mxn::cov_and_corr();
-        //mxn::searching();
-        //mxn::test_rolling();
+        //mask_test()
+        //slice_test();
+        //operator_test();
+        speed_test(4128, 4128, 10);
+        mach::devep_test_ground();
+
     }
-    catch(mxn::dimension_mismatch &e)
+    catch(dimension_mismatch &e)
     {
         std::cout<<"dimension mismatch\n";
         std::cout<<e.what();
         return 1;
     }
-    catch(mxn::indexing_mismatch &e)
+    catch(indexing_mismatch &e)
     {
         std::cout<<"indexing mismatch\n";
         std::cout<<e.what();
         return 1;
     }
-    catch(mxn::slicing_mismatch &e)
+    catch(slicing_mismatch &e)
     {
         std::cout<<"slicing mismatch\n";
         std::cout<<e.what();
         return 1;
     }
-    catch(mxn::data_view_exception &e)
+    catch(data_view_exception &e)
     {
         std::cout<<"data_view_exception\n";
         std::cout<<e.what();

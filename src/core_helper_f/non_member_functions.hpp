@@ -10,7 +10,7 @@
 
 
 
-namespace machx
+namespace mach
 {
     template<typename T> class Matrix;
     
@@ -93,37 +93,37 @@ namespace machx
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator>(const Matrix_base<Tmx, T> &mxb1, const R val)
     {   
-        return  machx::make_mask(mxb1, Condition::over, val);
+        return  mach::make_mask(mxb1, Condition::over, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator<(const Matrix_base<Tmx, T> &mxb1, const R val)
     {  
-        return machx::make_mask(mxb1, Condition::under, val);
+        return mach::make_mask(mxb1, Condition::under, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator>=(const Matrix_base<Tmx, T> &mxb1, const R val)
     {
-        return machx::make_mask(mxb1, Condition::over_or, val);
+        return mach::make_mask(mxb1, Condition::over_or, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator<=(const Matrix_base<Tmx, T> &mxb1, const R val)
     {
-        return machx::make_mask(mxb1, Condition::under_or, val);
+        return mach::make_mask(mxb1, Condition::under_or, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator==(const Matrix_base<Tmx, T> &mxb1, const R val)
     {   
-        return machx::make_mask(mxb1, Condition::is, val);
+        return mach::make_mask(mxb1, Condition::is, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator!=(const Matrix_base<Tmx, T> &mxb1, const R val)
     {
-        return machx::make_mask(mxb1, Condition::is_not, val);
+        return mach::make_mask(mxb1, Condition::is_not, val);
     }
 
     Matrix<bool> operator&&(const Matrix<bool> &mask1, const Matrix<bool>&mask2)
@@ -191,10 +191,10 @@ namespace machx
         return os;
     }
 }
-namespace machx
+namespace mach
 {   
     template<typename Tmx, typename T, typename Rmx, typename R>
-    auto concat_top(const Matrix_base<Tmx, T> &mxb1, const Matrix_base<Rmx, R> &mxb2)
+    auto concat_rows(const Matrix_base<Tmx, T> &mxb1, const Matrix_base<Rmx, R> &mxb2)
     {   
         auto mxb1_rows{mxb1.get_rows()};
         auto mxb1_cols{mxb1.get_cols()};
@@ -209,7 +209,7 @@ namespace machx
     }
 
     template<typename Tmx, typename T, typename Rmx, typename R>
-    auto concat_side(const Matrix_base<Tmx, T> &mxb1, const Matrix_base<Rmx, R> &mxb2)
+    auto concat_cols(const Matrix_base<Tmx, T> &mxb1, const Matrix_base<Rmx, R> &mxb2)
     {   
         auto mxb1_rows{mxb1.get_rows()};
         auto mxb1_cols{mxb1.get_cols()};

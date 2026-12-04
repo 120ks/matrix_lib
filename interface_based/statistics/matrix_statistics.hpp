@@ -6,7 +6,7 @@
 //
 //SCALES AND NORMALIZERS
 //
-namespace machx
+namespace mach
 {
     //CLASSIFICATION AND GROUPING
 
@@ -24,7 +24,7 @@ namespace machx
 
 }
 
-namespace machx{
+namespace mach{
     //QUICK ALGOS
 
 }

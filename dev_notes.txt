@@ -1,0 +1,88 @@
+
+
+
+
+
+//
+//DEVELOPEMENT DOCS
+//
+
+file inheritance
+
+
+matrix_subtypes
+|
+|____matrix_base
+    |
+    |____matrix_exceptions
+        |
+        |____lifetime_table
+                            |
+                            |
+                            matrix
+                            |
+                            |____matrix_view
+                                |
+                                |____flags
+                                |
+                                |____masks
+                                    |
+                                    |____Matrix_mask
+                                        |
+                                        |____non_member
+                                            |
+                                            |____base_f //this has own full system
+                                            
+
+function levels (of abstraction), level must not call levels greater or (same if not in same file)
+set file level at beginning
+
+
+1. outside functions
+    - exceptions
+    - lifetime_table
+
+
+2. core member functions
+    - slicing
+    - masking
+    - indexing
+    - getters
+    - setters
+
+3. dynamic operations
+    - ref
+    - scalar
+    - rolling
+    - direct
+
+4. core math
+    - broadcast
+    - matmul
+    - sum
+    - mean
+    - std
+
+5. helper base_f 
+    - row masking
+    - logistics
+
+6. full abstractions'
+    - locating
+    - statistics
+
+
+
+
+
+
+//TEST THESE functions
+
+init functions, concat_top and side, ref cols/rows, "closest" functions, transpose, exhausts, stacks, min/maxs, slicing for masks
+//make sure there are no depencies on mask (other than the now fixed rank(), that rely on the fact that mask mostly returns a flat ptr array)
+
+//ADD EXCEPTION HANDLING TO ALMOST ALL FUNCTIONS
+
+
+//TODO: make broadcast &mxb1 == &mxb2 make a copy of mxb1.
+//TODO: make quick exceptions -> throw_ifs:: and seperate file

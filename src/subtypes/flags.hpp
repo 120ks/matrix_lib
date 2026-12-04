@@ -4,16 +4,16 @@
 //
 //MASK FLAG COMPARISON OPERATORS
 //
-namespace machx
+namespace mach
 {
 
 
     template<typename Tmx, typename T, typename Rmx, typename R>
-    machx::array<T*> make_ptr_arr(Matrix_base<Tmx, T> &mxb1, const Condition condition, const Matrix_base<Rmx, R> &other){
+    mach::array<T*> make_ptr_arr(Matrix_base<Tmx, T> &mxb1, const Condition condition, const Matrix_base<Rmx, R> &other){
         auto rows = mxb1.get_rows();
         auto cols = mxb1.get_cols();
 
-        machx::array<T*> p_arr{};
+        mach::array<T*> p_arr{};
         p_arr.reserve(rows*cols);
 
         auto over = [&]() -> void {
@@ -85,10 +85,10 @@ namespace machx
 
     template<typename Tmx, typename T, typename R>
     requires (std::is_arithmetic_v<R>)
-    machx::array<T*> make_ptr_arr(Matrix_base<Tmx, T> &mxb1, const Condition condition, const R &value){
+    mach::array<T*> make_ptr_arr(Matrix_base<Tmx, T> &mxb1, const Condition condition, const R &value){
         auto rows = mxb1.get_rows();
         auto cols = mxb1.get_cols();
-        machx::array<T*> p_arr{};
+        mach::array<T*> p_arr{};
         p_arr.reserve(rows*cols);
 
         auto over = [&]() -> void {
@@ -152,6 +152,7 @@ namespace machx
                 }
             }
         };
+        //TODO: change this to be in a single loop same for other
         switch(condition)
         {   
         case(Condition::over):      over(); break;
@@ -164,7 +165,24 @@ namespace machx
         }
         return p_arr;
     }  
-    
+
+    /**
+     * Save all members as ptrs to this arr, usefull for Creating a plain Mask_view
+     * 
+     */
+    template<typename Tmx, typename T>
+    mach::array<T*> make_ptr_arr(const Matrix_base<Tmx, T> &mxb1){
+        auto rows = mxb1.get_rows();
+        auto cols = mxb1.get_cols();
+        mach::array<T*> p_arr{};
+        p_arr.reserve(rows*cols);
+        for(long long row{} ; row < rows ; row++){
+            for(long long col{} ; col < cols ; col++){
+                p_arr.push_back(const_cast<T*>(&mxb1(row, col)));
+            }
+        }
+        return p_arr;
+    }
 
 
     template<typename>
@@ -321,7 +339,7 @@ namespace machx
 //
 //ASSIGN FLAG
 //
-namespace machx
+namespace mach
 {
     template<typename T>
     template<typename Rmx, typename R>
@@ -352,7 +370,7 @@ namespace machx
 //
 //assign view
 //
-namespace machx
+namespace mach
 {
     template<typename T>
     Matrix_view<T>& view_assign_flag<T>::operator=(Matrix_view<T> mxv1)

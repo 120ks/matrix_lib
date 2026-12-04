@@ -4,8 +4,8 @@
 #include "matrix_view.hpp"
 
 
-namespace machx
-{   
+namespace mach
+{  
     template<typename T>
     class Mask_view : public Matrix_base<Mask_view<T>, T>
     {
@@ -17,6 +17,7 @@ namespace machx
             array<T*> ptr_arr{};
             long long rows{};
             long long cols{};
+            
         public:
             template<typename Tmx, typename BOOLmx>
             Mask_view(Matrix_base<Tmx, T> &mxb1, const Matrix_base<BOOLmx, bool> &mask)
@@ -65,19 +66,20 @@ namespace machx
                 }
                 this->cols = ptr_arr.size();
             }
+            //USE THIS to make a full object 
             template<typename Tmx, typename BOOLmx>
             Mask_view(const Matrix_base<Tmx, T> &mxb1, const Matrix_base<BOOLmx, bool> &mask)
             : Mask_view(const_cast<Matrix_base<Tmx, T>&>(mxb1), mask)
             {}
 
-            Mask_view(const machx::array<T*> &arr)
+            Mask_view(const mach::array<T*> &arr)
             : ptr_arr{arr}
             , rows{1}
             , cols{}
             {
                 this->cols = ptr_arr.size();
             }
-            Mask_view(machx::array<T*>&& arr)
+            Mask_view(mach::array<T*>&& arr)
             : ptr_arr{std::move(arr)}
             , rows{1}
             , cols{}

@@ -4,7 +4,7 @@
 //
 //CREATING BOOLEANS
 //
-namespace machx
+namespace mach
 {
     template<typename Tmx, typename T, typename R>
     requires (std::is_arithmetic_v<R>)

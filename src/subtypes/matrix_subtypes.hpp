@@ -7,7 +7,7 @@
 //
 //enums and statics
 //
-namespace machx
+namespace mach
 {
     enum class Operation
     {
@@ -32,7 +32,7 @@ namespace machx
     const static double E{2.7182818285};
 }
 
-namespace machx
+namespace mach
 {
     enum class Condition
     {   
@@ -47,8 +47,10 @@ namespace machx
     };
 
 }
-class Slice
-{   
+namespace mach{
+    
+    class Slice
+    {   
     public:
         long long begin{};
         long long end{};
@@ -66,23 +68,21 @@ class Slice
 
         friend Slice operator+(Slice old_slice, Slice new_slice)
         {
-            
             new_slice.end = (new_slice.end <= 0)? old_slice.end+new_slice.end : new_slice.end;
             new_slice.begin = (new_slice.begin<0)? old_slice.end+new_slice.begin : new_slice.begin;
             return {new_slice};
         }
-};
+    };
+    using sl = Slice;
+}
+
 
 
 //
 //using for ease
 //
-namespace std{
 
-    using sl = Slice;
-}
-
-namespace machx
+namespace mach
 {
     template<typename T>
     class array
@@ -125,7 +125,7 @@ namespace machx
             {
                 other.m_allocated = 1;
                 other.m_size = 0;
-                other.arr = new T[1];
+                other.arr = nullptr;
                 //other vars deleted automatically
             }
 
@@ -162,17 +162,14 @@ namespace machx
                 if(new_size < 0){
                     throw std::runtime_error("new size cannot be negative");
                 }
-
                 if(new_size>m_allocated){
                     reserve(new_size);
                 }
                 if(new_size>m_size){
                     std::fill(arr+m_size, arr+new_size, val);
                 }
-
                 m_size = new_size;
                 return *this;
-
             } 
             
             inline void push_back(const T &item){
@@ -205,6 +202,17 @@ namespace machx
                 }
                 arr[m_size] = {std::forward<Args>(arguments)...};
                 m_size++;
+            }
+
+            void clear(){
+                T* temp_arr = new T[1];
+                if(!temp_arr){
+                    assert(temp_arr && "MAKE THROW");
+                }
+                delete[] arr;
+                arr = temp_arr;
+                m_size = 0;
+                m_allocated = 1;
             }
 
             inline T& top(){

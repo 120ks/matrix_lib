@@ -3,6 +3,11 @@
 #include <utility>
 #include <type_traits>
 #include <mutex>
+#include <iostream>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
 
 #include "lifetime_table.hpp"
 #include "broadcast.hpp"
@@ -10,7 +15,7 @@
 
 
 
-namespace machx
+namespace mach
 {   
     template <typename T>
     class Matrix_view;
@@ -27,7 +32,7 @@ class Matrix : public Matrix_base<Matrix<T>, T>
     friend class Matrix_base;
 
     private:
-        machx::array<T> matrix{};
+        mach::array<T> matrix{};
         long long rows{};
         long long cols{};
         const long long matrix_id{lifetime_table::get_id()};
@@ -86,13 +91,13 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         {   
             quick_throw::throw_if_no_data(mxb1);
             matrix.resize(rows*cols);
-            for(long long row{} ; row<rows ; row++){
-                for(long long col{} ; col<cols ; col++){
-                    (*this)(row, col) = static_cast<T>(mxb1(row, col));
-                }
-            }
+            broadcast(*this, mxb1, Operation::equal);
         }
 
+        Matrix(const std::string &path)
+        {
+            this->from_csv(path);
+        }
 
         ~Matrix()override
         {
@@ -201,6 +206,9 @@ class Matrix : public Matrix_base<Matrix<T>, T>
             return *this;
         }
 
+        //INPUT OUTPUT
+        Matrix<T>& from_csv(const std::string&, bool = true, char = ',');
+        Matrix<T>& to_csv(const std::string &path, const std::vector<std::string>& = {}, char = ',');
 //
 //NOT OPERATOR
 //      
@@ -232,9 +240,55 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         const T* end()const{
             return matrix.end();
         }
-};
+
+
+        //Matrix only functions (move dims)
+
+        Matrix<T>& flatten(){
+            change_dims(1, this->rows*this->cols);
+            return *this;
+        }
+
+        Matrix<T>& drop_nan_rows(){
+            auto mask = this->mask_nan();
+            auto& mx = *this;
+            this->A() = mx[!mask.row_mask(false)];
+            return *this;
+        }
+        Matrix<T>& drop_nan_cols(){
+            auto mask = this->mask_nan();
+            auto& mx = *this;
+            this->A() = mx[!mask.col_mask(false)];
+            return *this;
+        }
+
+        bool change_dims(long long new_rows, long long new_cols){ //TEST: 
+            if(new_rows*new_cols != this->matrix.size()){
+                return false;
+            }
+            this->rows = new_rows;
+            this->cols = new_cols;
+            lifetime_table::new_generation(this->matrix_id);
+            return true;
+        }
+
+        Matrix<T>& add_rows(long long count = 1, bool at_end = true, T init_val = T{}){ //TEST: 
+            this->A = (at_end)? concat_rows(*this, Matrix<T>{count, cols, init_val}) : 
+                                concat_rows(Matrix<T>{count, cols, init_val}, *this);
+            return *this;
+        }
+
+        Matrix<T>& add_cols(long long count = 1, bool at_right = true, T init_val = T{}){ //TEST: 
+            this->A = (at_right)? concat_cols(*this, Matrix<T>{rows, count, init_val}) : 
+                                concat_cols(Matrix<T>{rows, count, init_val}, *this);
+            return *this;
+        }
+    };
+
+
+
 }
-namespace machx
+namespace mach
 {
     template <typename T>
     struct is_matrix : std::false_type {};

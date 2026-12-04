@@ -2,7 +2,7 @@
 
 #include "matrix.hpp"
 
-namespace machx
+namespace mach
 {
 
 template<typename T>
@@ -157,7 +157,7 @@ class Matrix_view : public Matrix_base<Matrix_view<T>, T>
 
         inline Matrix_view<T> operator[](const Slice c_slice){   
             quick_throw::throw_if_no_data(*this);
-            quick_throw::throw_if_slice_mismatch(*this, Slice{}, c_slice, "row slicing");
+            quick_throw::throw_if_slice_mismatch(*this, Slice{}, c_slice, "col slicing");
             return {*this, row_slice, col_slice+c_slice};
         }
 

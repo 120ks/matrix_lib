@@ -2,7 +2,7 @@
 
 #include "non_member_functions.hpp"
 
-namespace machx
+namespace mach
 {   
     //clipping and handling edge values
 
@@ -38,17 +38,17 @@ namespace machx
     template<typename Tmx, typename T>
     template<typename R>
     Tmx& Matrix_base<Tmx, T>::exhaust(R reach, float exh){
-        reach = abs(reach);
+        reach = std::abs(reach);
         (*this) /= (reach / exh);
 
-        this->tanh() *= 2;
+        this->tanh() *= reach;
         
         return static_cast<Tmx&>(*this);
     }
 
     template<typename Tmx, typename T>
     Tmx& Matrix_base<Tmx, T>::exhaust_Q(float p1, float p2, float exh){
-        auto flat_arr = this->flatten();
+        auto flat_arr = this->flat_mx();
         flat_arr.sort();
         auto cols = flat_arr.get_cols();
 

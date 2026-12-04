@@ -200,217 +200,462 @@ they come in roughly two categories.
 2. functions that return a new matrix / scalar
 
 the rule of thumb is that "if the function performs operation that would always return a same dimension matrix, it edits the underlying, otherwise returns"
-- "common confusion" shift_rows/cols, while it always returns a same dimmed matrix, the data inside does not share same dims (offsets are nan).
-- "more heavy functions like form_distribution and HMM are defined as global functions.
+"NOTE" some of the functions that would make sense to do inplace operation eg. add_rows, will be moved to matrix only to allow this, with base.copy().said_function() it works like
+previously
+
 
 the functions are named to be as interpretable as possible while not being too long
 //comments are added to ones that might not give clear idea
 
-Matrix<T> flatten()const;
+/** @brief returns transposed
+*/
+Matrix<T> transpose()const;
 
-    mask_flag<Tmx, T> M();
-    const mask_flag<Tmx, T> M()const;
+/** @brief sorts elements in given base derivant
+*/
+Tmx& sort();
 
-    mask_flag<Tmx, T> RMA();
-    mask_flag<Tmx, T> CMA();
-    const mask_flag<Tmx, T> RMA()const;
-    const mask_flag<Tmx, T> CMA()const;
+/** @brief reverses rows
+*/
+Tmx& reverse_rows();
+/** @brief reverses cols
+*/
+Tmx& reverse_cols();
 
-    mask_flag<Tmx, T> RMO();
-    mask_flag<Tmx, T> CMO();
-    const mask_flag<Tmx, T> RMO()const;
-    const mask_flag<Tmx, T> CMO()const;
+/** @brief returns an array with new_rows = 1, cols = prev_rows*cols
+*/
+Matrix<T> flat_mx()const;
 
-    //DATA OPERATIONS DELEGATIONS
-    template<typename Rmx, typename R>
-    auto stack(const Matrix_base<Rmx, R> &mxb2);
+/** @brief direct mask returns mask_flag
+*/
+mask_flag<Tmx, T> M();
 
-    template<typename Rmx, typename R>
-    auto stack_side(const Matrix_base<Rmx, R> &mxb2);
+/** @brief direct mask returns const mask_flag
+*/
+const mask_flag<Tmx, T> M()const;
 
-    template<typename R>
-    Matrix<T> concat_rows(std::initializer_list<R> indexes)const;
-    template<typename R>
-    Matrix<T> concat_cols(std::initializer_list<R> indexes)const;
-    template<typename R>
-    Mask_view<T> ref_rows(std::initializer_list<R> indexes);
-    template<typename R>
-    Mask_view<T> ref_cols(std::initializer_list<R> indexes);
+/** @brief direct row mask returns mask_flag condition AND
+*/
+mask_flag<Tmx, T> RMA();
 
-    Matrix<T> shift_rows(long long)const;
-    Matrix<T> shift_cols(long long)const;
-    
-    template<typename R = T>
-    requires std::is_same_v<R, bool>
-    Matrix<bool> row_mask(bool = true)const;
+/** @brief direct col mask returns mask_flag condition AND
+*/
+mask_flag<Tmx, T> CMA();
 
-    template<typename R = T>
-    requires std::is_same_v<R, bool>
-    Matrix<bool> col_mask(bool = true)const;
-    
-    Matrix<bool> mask_nan()const;
-    Matrix<T> drop_nan_rows()const;
-    Matrix<T> drop_nan_cols()const;
+/** @brief direct row mask returns const mask_flag condition AND
+*/
+const mask_flag<Tmx, T> RMA()const;
 
-    //SEARCH
-    template<typename R>
-    T& closest(const R&);
+/** @brief direct col mask returns const mask_flag condition AND
+*/
+const mask_flag<Tmx, T> CMA()const;
 
-    template<typename R>
-    const T& closest(const R&)const;
+/** @brief direct row mask returns mask_flag condition OR
+*/
+mask_flag<Tmx, T> RMO();
 
-    //MEAN SUM VAR SD
-    T sum()const;
-    Matrix<T> row_sum()const;
-    Matrix<T> col_sum()const;
+/** @brief direct col mask returns mask_flag condition OR
+*/
+mask_flag<Tmx, T> CMO();
 
-    double mean()const;
-    Matrix<double> row_mean()const;
-    Matrix<double> col_mean()const;
+/** @brief direct row mask returns const mask_flag condition OR
+*/
+const mask_flag<Tmx, T> RMO()const;
 
-    T median()const;
-    Matrix<T> row_median()const;
-    Matrix<T> col_median()const;
+/** @brief direct col mask returns const mask_flag condition OR
+*/
+const mask_flag<Tmx, T> CMO()const;
 
-    auto var(float = 0)const;
-    Matrix<double> row_var(float = 0)const;
-    Matrix<double> col_var(float = 0)const;
+/** @brief returns new matrix from selected rows {0, 1, 2, n}
+*/
+template<typename R>
+Matrix<T> new_from_rows(std::initializer_list<R> indexes)const;
 
-    auto std(float = 0)const;
-    Matrix<double> row_std(float = 0)const;
-    Matrix<double> col_std(float = 0)const;
+/** @brief returns new matrix from selected cols {0, 1, 2, n}
+*/
+template<typename R>
+Matrix<T> new_from_cols(std::initializer_list<R> indexes)const;
 
-    //MIN AND MAX
-    T min()const;
-    T max()const;
-    Matrix<T> row_min()const;
-    Matrix<T> row_max()const;
-    Matrix<T> col_min()const;
-    Matrix<T> col_max()const;
+/** @brief returns reference (mask_view) to selected rows {0, 1, 2, n}
+*/
+template<typename R>
+Mask_view<T> ref_rows(std::initializer_list<R> indexes);
 
-    //CORRELATION, COVARIANCE
-    double auto_corr(long long = 1, float = 1);
+/** @brief returns reference (mask_view) to selected cols {0, 1, 2, n}
+*/
+template<typename R>
+Mask_view<T> ref_cols(std::initializer_list<R> indexes);
 
-    template<typename Rmx, typename R>
-    double corr(const Matrix_base<Rmx, R>&, float = 1);
+/** @brief shifts rows down(-n), up(n) by n places, remaining are set to quiet nan
+*/
+Tmx& shift_rows(long long);
 
-    template<typename Rmx, typename R>
-    Matrix<double> auto_row_corr(const Matrix_base<Rmx, R>&, float = 1); //NIMPLY
+/** @brief shifts cols left(-n), right(n) by n places, remaining are set to quiet nan
+*/
+Tmx& shift_cols(long long);
 
-    template<typename Rmx, typename R>
-    Matrix<double> auto_col_corr(const Matrix_base<Rmx, R>&, float = 1); //NIMPLY
+/** @brief creates a row mask with OR(false), AND(true) condition
+*/
+template<typename R = T>
+requires std::is_same_v<R, bool>
+Matrix<bool> row_mask(bool = true)const;
 
-    template<typename Rmx, typename R>
-    Matrix<double> row_corr(const Matrix_base<Rmx, R>&, float = 1);
+/** @brief creates col mask with OR(false), AND(true) condition
+*/
+template<typename R = T>
+requires std::is_same_v<R, bool>
+Matrix<bool> col_mask(bool = true)const;
 
-    template<typename Rmx, typename R>
-    Matrix<double> col_corr(const Matrix_base<Rmx, R>&, float = 1);
+/** @brief returns a mask where nan = true
+* NOTE! if not working check compile flags -ffast -math might use auto false
+*/
+Matrix<bool> mask_nan()const;
+//drop nan rows/cols are matrix features as of 3.12.2026, old use with base.copy().drop_nan_rows() etc...
 
-    template<typename Rmx, typename R>
-    double cov(const Matrix_base<Rmx, R>&, float = 1);
+/** @brief sets all nan values to T value
+*/
+Tmx& set_nan(const T);
 
-    Matrix<double> cov_matrix(float = 1);
+/** @brief return index of element for first found, note returns absolute index, not (row, col)
+*/
+template<typename R>
+long long find(const R)const;
 
-    template<typename Rmx, typename R>
-    Matrix<double> row_cov(const Matrix_base<Rmx, R>&, float = 1);
+/** @brief return sum of whole mx
+*/
+T sum()const;
 
-    template<typename Rmx, typename R>
-    Matrix<double> col_cov(const Matrix_base<Rmx, R>&, float = 1);
+/** @brief return matrix of sums of every row (rows x 1)
+*/
+Matrix<T> row_sum()const;
 
-    //NORMS & SCALES
-    template<typename R, typename U>
-    Tmx& min_max(R = 0, U = 1);
-    Tmx& z_scores(float = 1);
-    Tmx& robust_scale(float = 0.2, float = 0.8);
-    Tmx& robust_z(float = 0.2, float = 0.8, float = 1);
-    Tmx& batch_norm(float = 1);
-    Tmx& layer_norm(float = 1);
-    Tmx& group_norm(long long, float = 1);
+/** @brief return matrix of sums of every col (1 x cols)
+*/
+Matrix<T> col_sum()const;
 
+/** @brief return mean of mx (avg)
+*/
+template<typename R = std::common_type_t<T, float>>
+R mean()const;
 
-    //CLIPS AND EXHAUST
-    template<typename R, typename U>
-    Tmx& clip(R, U);
-    Tmx& clip_Q(float = 0.1, float = 0.9);
-    template<typename R, typename U>
-    Tmx& clip_to_zero(R = -0.1, U = 0.1);
+/** @brief return matrix of mean's of every row (rows x 1)
+*/
+template <typename R = std::common_type_t<T, float>>
+Matrix<R> row_mean()const;
 
-    template<typename R>
-    Tmx& exhaust(R = 1, float = 1);
-    Tmx& exhaust_Q(float = 0.1, float = 0.9, float = 1);
+/** @brief return matrix of mean's of every col (1, cols)
+*/
+template <typename R = std::common_type_t<T, float>>
+Matrix<R> col_mean()const;
 
-    //SPECIAL
-    Tmx& abs();
-    Tmx& log();
-    Tmx& exp();
+/** @brief returns the median (center) of mx
+*/
+T median()const;
 
-    //TRIGONOMETRY
-    Tmx& sin();
-    Tmx& cos();
-    Tmx& tan();
-    Tmx& tanh();
+/** @brief returns matrix of the median (center) of every row (rows x 1)
+*/
+Matrix<T> row_median()const;
 
+/** @brief returns matrix of the median (center) of every col (1, cols)
+*/
+Matrix<T> col_median()const;
 
-    //NON LINEAR TRANSFORM
-    Tmx& rank(bool = true, bool = false);
-    Tmx& quantile();
-    Tmx& bucket(long long);
-    Tmx& fit_gaussian();
-    
-    template<typename R, typename U>
-    Tmx& randomize_uniform(R = 0, U = 1);
+/** @brief returns variance of mx
+*/
+template<typename R = std::common_type_t<T, float>>
+R var(float = 0)const;
 
-    template<typename R, typename U>
-    Tmx& randomize_normal(R = 0, U = 1);
+template <typename R = std::common_type_t<T, float>>
+Matrix<R> row_var(float = 0)const;
 
-    Tmx& init_he_normal(long long = -1);
-    Tmx& init_he_uniform(long long = -1);
-    Tmx& init_xav_normal(long long = -1, long long = -1);
-    Tmx& init_xav_uniform(long long = -1, long long = -1);
+template <typename R = std::common_type_t<T, float>>
+Matrix<R> col_var(float = 0)const;
 
+template<typename R = std::common_type_t<T, float>>
+R std(float = 0)const;
 
-    //POWER AND ROOT
-    template<typename R>
-    requires (std::is_arithmetic_v<R>)
-    Tmx& power(const R&);
-    template<typename Rmx, typename R>
-    Tmx& power(const Matrix_base<Rmx, R>&);
+template <typename R = std::common_type_t<T, float>>
+Matrix<R> row_std(float = 0)const;
 
-    template<typename R>
-    requires (std::is_arithmetic_v<R>)
-    Tmx& root(const R&);
-    template<typename Rmx, typename R>
-    Tmx& root(const Matrix_base<Rmx, R>&);
+template <typename R = std::common_type_t<T, float>>
+Matrix<R> col_std(float = 0)const;
 
-    //CHARTING FEATURES
-    Tmx& map();
-    Tmx& chart_xy();
-    Tmx& chart_yx();
+//MIN AND MAX
+const T& min()const;
+const T& max()const;
+const Mask_view<T> row_min()const;
+const Mask_view<T> row_max()const;
+const Mask_view<T> col_min()const;
+const Mask_view<T> col_max()const;
 
-
-//
-//broadcast info
-//
-
-like said the broadcast only checks that the matrix HAS some rows and cols, not that they match in "logical way"
-this is used dynamically by helper functions but there is important caveat worth noticing.
-
-in the iteration the two matrices loop around their own cols and rows
-
-for example if the highest rows is 8 and highest cols is also 8, with mx1(8x4) and mx2(8x8);
-
-this means iterating 8 rows and 8 cols
-
-where the second array has both row and col match the max of 8rows and 8cols. The first has only rows match
-the cols of the first get indexed twice in this example so the first col (0) get values from mx(n, 0) and (n, 4)
-
-this is used to calculate sums, statistics, section multiplication etc.
-the rows / cols in operation with  matrix =/*+-= matrix2 must be divisible, so doing (3x3) * (4x6) is not allowed 3%4 or 4%3 != 0,
-but (3x3) * (6*18) is allowed, this design is meant as a a way to better debug semantic errors, with the cost of slight loss of functionality.
-allowing the user to catch errors that would not trigger an exception normally.
+T& min();
+T& max();
+Mask_view<T> row_min();
+Mask_view<T> row_max();
+Mask_view<T> col_min();
+Mask_view<T> col_max();
 
 
-//UPCOMING FEATURES
+/** @brief return ref to element closest to given val
+*/
+template<typename R>
+T& closest(const R val);
 
-//auto matrix{csv} //from csv
-//other file types
+/** @brief return const ref to element closest to given val
+*/
+template<typename R>
+const T& closest(const R)const;
+
+template<typename R>
+Mask_view<T> row_closest(const R value); //TEST: 
+
+template<typename R>
+const Mask_view<T> row_closest(const R value)const; //TEST: 
+
+template<typename R>
+Mask_view<T> col_closest(const R value); //TEST: 
+
+template<typename R>
+const Mask_view<T> col_closest(const R value)const; //TEST: 
+
+//CORRELATION, COVARIANCE
+template<typename U = std::common_type_t<T, float>>
+U auto_corr(long long = 1, float = 1)const;
+
+template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+U corr(const Matrix_base<Rmx, R>&, float = 1)const;
+
+template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>> 
+Matrix<U> auto_row_corr(const Matrix_base<Rmx, R>&, float = 1)const; //NIMPLY //TODO: define this func
+
+template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+Matrix<U> auto_col_corr(const Matrix_base<Rmx, R>&, float = 1)const; //NIMPLY //TODO: define this func
+
+template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+Matrix<U> row_corr(const Matrix_base<Rmx, R>&, float = 1)const;
+
+template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+Matrix<U> col_corr(const Matrix_base<Rmx, R>&, float = 1)const;
+
+template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+U cov(const Matrix_base<Rmx, R>&, float = 1)const;
+
+template<typename U = std::common_type_t<T, float>>
+Matrix<U> cov_matrix(float = 1)const;
+
+template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+Matrix<U> row_cov(const Matrix_base<Rmx, R>&, float = 1)const;
+
+template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+Matrix<U> col_cov(const Matrix_base<Rmx, R>&, float = 1)const;
+
+//LINEAR
+template<typename R = T>
+requires (std::is_same_v<R, float> || std::is_same_v<R, double>)
+Matrix<T> matmul(const Matrix<T>&)const;
+
+template<typename Rmx, typename R>
+Matrix<float> matmul(const Matrix_base<Rmx, R>&)const;
+
+template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+U dot(const Matrix_base<Rmx, R>&)const;
+
+template<typename U = std::common_type_t<T, float>>
+U manhattan()const;
+
+template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+U manhattan(const Matrix_base<Rmx, R>&)const;
+
+template<typename U = std::common_type_t<T, float>>
+U euclidean()const;
+
+template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+U euclidean(const Matrix_base<Rmx, R>&)const;
+
+template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+U cosine_sim(const Matrix_base<Rmx, R>&)const;
+
+template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+U cosine_dist(const Matrix_base<Rmx, R>&)const;
+
+//NORMS & SCALES
+template<typename R, typename U>
+Tmx& min_max(R = 0, U = 1);
+Tmx& z_scores(float = 1);
+Tmx& robust_scale(float = 0.2, float = 0.8);
+Tmx& robust_z(float = 0.2, float = 0.8, float = 1);
+Tmx& batch_norm(float = 1);
+Tmx& layer_norm(float = 1);
+Tmx& group_norm(long long, float = 1);
+
+
+//CLIPS AND EXHAUST
+template<typename R, typename U>
+Tmx& clip(R, U);
+Tmx& clip_Q(float = 0.1, float = 0.9);
+template<typename R, typename U>
+Tmx& clip_to_zero(R = -0.1, U = 0.1);
+
+template<typename R>
+Tmx& exhaust(R = 1, float = 1);
+Tmx& exhaust_Q(float = 0.1, float = 0.9, float = 1);
+
+//SPECIAL
+Tmx& abs();
+Tmx& log();
+Tmx& exp();
+
+//TRIGONOMETRY
+Tmx& sin();
+Tmx& cos();
+Tmx& tan();
+Tmx& tanh();
+
+//NON LINEAR TRANSFORM
+Tmx& rank(bool = true, bool = false);
+Tmx& quantile();
+Tmx& bucket(long long);
+Tmx& fit_gaussian();
+
+//INIT AND RANDOM
+template<typename R, typename U>
+Tmx& randomize_uniform(R = 0, U = 1);
+
+template<typename R, typename U>
+Tmx& randomize_normal(R = 0, U = 1);
+
+Tmx& init_he_normal(long long = -1);
+Tmx& init_he_uniform(long long = -1);
+Tmx& init_xav_normal(long long = -1, long long = -1);
+Tmx& init_xav_uniform(long long = -1, long long = -1);
+
+//POWER AND ROOT
+template<typename R>
+requires (std::is_arithmetic_v<R>)
+Tmx& power(const R&);
+template<typename Rmx, typename R>
+Tmx& power(const Matrix_base<Rmx, R>&);
+
+template<typename R>
+requires (std::is_arithmetic_v<R>)
+Tmx& root(const R&);
+template<typename Rmx, typename R>
+Tmx& root(const Matrix_base<Rmx, R>&);
+
+//CHARTING FEATURES
+void information()const;
+Tmx& map()const;
+Tmx& chart_xy()const;
+Tmx& chart_yx()const;
+
+//DYNAMIC
+
+//allow dynamic function making for matrix
+
+/**
+*  @brief Apply function per row that returns scalar, that is saved to that is saved to and returns a Matrix of (rows, 1)
+* if Return type is important call with ...operation<type>(f, ...);
+*  @attention LEVEL 3
+*/
+template<typename R = std::common_type_t<float, T>, typename Function, typename ...Args>
+Matrix<R> row_scalar_operation(Function function, Args ...arguments)const;
+
+/**
+*  @brief Apply function per col that returns scalar, that is saved to and returns a Matrix of (1, cols)
+*  if Return type is important call with ...operation<type>(f, ...);
+*  @attention LEVEL 3
+*/
+template<typename R = std::common_type_t<float, T>, typename Function, typename ...Args>
+Matrix<R> col_scalar_operation(Function function, Args ...arguments)const;
+
+/**
+*  @brief Apply function per row that in place edits the values
+*  @attention LEVEL 3
+*/
+template<typename Function, typename ...Args>
+Tmx& row_direct_operation(Function function, Args ...arguments);
+
+/**
+*  @brief Apply operation per col that in place edits the values
+*  @attention LEVEL 3
+*/
+template<typename Function, typename ...Args>
+Tmx& col_direct_operation(Function function, Args ...arguments);
+
+
+/**
+* Apply function per row that returns ref to scalar, that is saved to and returns const Mask_view of (rows, 1)
+*  @attention LEVEL 3
+*/
+template<typename Function, typename ...Args>
+const Mask_view<T> row_ref_operation(Function function, Args ...arguments)const;
+
+/**
+*  Apply function per col that returns ref to scalar, that is saved to and returns const Mask_view of (1, cols)
+*  @attention LEVEL 3
+*/
+template<typename Function, typename ...Args>
+const Mask_view<T> col_ref_operation(Function function, Args ...arguments)const;
+
+/**
+* Apply function per row that returns ref to scalar, that is saved to and returns Mask_view of (rows, 1)
+* @attention LEVEL 3
+*/
+template<typename Function, typename ...Args>
+Mask_view<T> row_ref_operation(Function function, Args ...arguments);
+
+/**
+*  Apply function per col that returns ref to scalar, that is saved to and returns Mask_view of (1, cols)
+*  @attention LEVEL 3
+*/
+template<typename Function, typename ...Args>
+Mask_view<T> col_ref_operation(Function function, Args ...arguments);
+
+
+/**
+* Apply a calculation on rolling rows
+*  @attention LEVEL 3
+*/
+template<typename Function, typename ...Args>
+Tmx& apply_rolling(long long trail, Function function, Args ...arguments);
+
+//premade
+Tmx& rolling_mean(long long trail = 1);
+Tmx& rolling_std(long long trail = 1, float degree = 1);
+Tmx& rolling_var(long long trail = 1, float degree = 1);
+Tmx& rolling_median(long long trail = 1);
+Tmx& rolling_min(long long trail = 1);
+Tmx& rolling_max(long long trail = 1);
+
+
+//ROLLING features and apply rolling
+
+apply_rolling(f, args) is a dynamic way to apply a rolling calculation to the mx object
+
+best and most efficient is to define lambda function that looks something like this:
+
+auto f = [degree](const auto& mx){
+        return mx.col_std(degree);
+    };
+
+and often (in this library), used in other function
+
+template<typename Tmx, typename T>
+Tmx& Matrix_base<Tmx, T>::rolling_std(float degree = 1){
+    auto f = [degree](const auto& mx){
+        return mx.col_std(degree);
+    };
+    return apply_rolling(f);
+}
+
+using capture[] to automatically use the argument of the function, though they can be passed into apply_rolling(f, args)
+the functions should return a matrix that is of 1 x cols dimensions.
+the function is called with the rolling sized matrix of (trail x cols) and the result is added to this->rows_at(row)
+
+checklist 
+1. must take argument of matrix as first argument
+2. must return mx object of dims (1, cols)
+
+
+
+

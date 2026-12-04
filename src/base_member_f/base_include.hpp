@@ -1,5 +1,6 @@
 #pragma once
 
+#include "base_dynamic.hpp"
 #include "base_basic_math.hpp"
 #include "base_dist_transform.hpp"
 #include "base_init.hpp"

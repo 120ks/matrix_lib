@@ -2,7 +2,7 @@
 
 #include "non_member_functions.hpp"
 
-namespace machx
+namespace mach
 {   
     //normalization and scaling
 
@@ -18,7 +18,7 @@ namespace machx
     }
 
     template<typename Tmx, typename T>
-    Tmx& Matrix_base<Tmx, T>::z_scores(float degree){
+    Tmx& Matrix_base<Tmx, T>::z_scores(double degree){
         auto mean = this->mean();
         auto sd = this->std(degree);
         (*this -= mean) /= sd;
@@ -42,7 +42,7 @@ namespace machx
     }
 
     template<typename Tmx, typename T>
-    Tmx& Matrix_base<Tmx, T>::robust_z(float P1, float P2, float degree){
+    Tmx& Matrix_base<Tmx, T>::robust_z(float P1, float P2, double degree){
         auto rows = this->get_rows();
         auto cols = this->get_cols();
         Matrix_base<Tmx, T>& mx = *this;
@@ -60,7 +60,7 @@ namespace machx
 
     //BATCH; LAYER; GROUP NORMs
     template<typename Tmx, typename T>
-    Tmx& Matrix_base<Tmx, T>::batch_norm(float degree){
+    Tmx& Matrix_base<Tmx, T>::batch_norm(double degree){
         auto means = this->col_mean();
         auto sd = this->col_std();
         (*this -= means) /= sd;
@@ -68,7 +68,7 @@ namespace machx
     }
 
     template<typename Tmx, typename T>
-    Tmx& Matrix_base<Tmx, T>::layer_norm(float degree){
+    Tmx& Matrix_base<Tmx, T>::layer_norm(double degree){
         auto means = this->row_mean();
         auto sd = this->row_std();
         (*this -= means) /= sd;
@@ -76,7 +76,7 @@ namespace machx
     }
 
     template<typename Tmx, typename T>
-    Tmx& Matrix_base<Tmx, T>::group_norm(long long groups, float degree){
+    Tmx& Matrix_base<Tmx, T>::group_norm(long long groups, double degree){
         auto cols = this->get_cols();
         if(cols % groups != 0){
             throw std::runtime_error("cols must be divisible by group N, in group norm");

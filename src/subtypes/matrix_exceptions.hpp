@@ -6,7 +6,7 @@
 
 #include "matrix_base.hpp"
 
-namespace machx
+namespace mach
 {   
     template<typename, typename>
     class Matrix_base;
@@ -37,7 +37,7 @@ namespace machx
     class indexing_mismatch : public std::runtime_error
     {
         public:
-            indexing_mismatch(const std::string &message)
+            indexing_mismatch(const std::string &message = "indexing_mismatch")
             : std::runtime_error(message){}
 
             template<typename Tmx, typename T>
@@ -48,16 +48,23 @@ namespace machx
     class data_view_exception : public std::runtime_error
     {
         public:
-            data_view_exception(const std::string &message)
+            data_view_exception(const std::string &message = "data_view_exception")
             : std::runtime_error(message){}
 
-            data_view_exception(const long long id, std::string message = "")
+            data_view_exception(const long long id, const std::string &message = "")
             : std::runtime_error(std::format("trying to access data that does not exist in matrix with id {}: ", id) + message){}
+    };
+
+    class empty_matrix_exception : public std::runtime_error
+    {
+        public:
+            empty_matrix_exception(const std::string &message = "")
+            : std::runtime_error(message){}
     };
 
 }
 
-namespace machx
+namespace mach
 {
     template<typename Tmx, typename T, typename Rmx, typename R>
     bool same_dims(const Matrix_base<Tmx, T> &mxb1, const Matrix_base<Rmx, R> &mxb2)
@@ -116,11 +123,11 @@ namespace machx
 
 }
 
-namespace machx::quick_throw
+namespace mach::quick_throw
 {   
 
     template<typename Tmx, typename T>
-    inline void throw_if_no_data(const Matrix_base<Tmx, T> &mxb1, std::string message = "")
+    inline void throw_if_no_data(const Matrix_base<Tmx, T> &mxb1, const std::string &message = "no data")
     {
         if(!mxb1)
         {
@@ -129,7 +136,7 @@ namespace machx::quick_throw
     }
 
     template<typename Tmx, typename T, typename Rmx, typename R>
-    inline void throw_if_dimension_mismatch(const Matrix_base<Tmx, T> &mxb1, const Matrix_base<Rmx, R> &mxb2, std::string message = "")
+    inline void throw_if_dimension_mismatch(const Matrix_base<Tmx, T> &mxb1, const Matrix_base<Rmx, R> &mxb2, const std::string &message = "dimension mismatch")
     {
         if(!same_dims(mxb1, mxb2)){
             throw dimension_mismatch{mxb1, mxb2, message};
@@ -137,7 +144,7 @@ namespace machx::quick_throw
     }
 
     template<typename Tmx, typename T>
-    inline void throw_if_slice_mismatch(const Matrix_base<Tmx, T> &mxb1, Slice sl1, Slice sl2, std::string message = "")
+    inline void throw_if_slice_mismatch(const Matrix_base<Tmx, T> &mxb1, Slice sl1, Slice sl2, const std::string &message = "slice mismatch")
     {
         if((mxb1.get_rows()<sl1.end) || (mxb1.get_cols()<sl2.end))
         {
@@ -146,10 +153,17 @@ namespace machx::quick_throw
     }
 
     template<typename Tmx, typename T>
-    inline void throw_if_indexing_mismatch(const Matrix_base<Tmx, T> &mxb1, long long row, long long col, std::string message = "")
+    inline void throw_if_indexing_mismatch(const Matrix_base<Tmx, T> &mxb1, long long row, long long col, const std::string &message = "indexing mismatch")
     {
         if((row>= mxb1.get_rows()) || (col >= mxb1.get_cols())){
             throw indexing_mismatch(mxb1, row, col, message);
         }
     }
+    template<typename Tmx, typename T>
+    inline void throw_if_empty_matrix(const Matrix_base<Tmx, T> &mxb1, const std::string &message = "empty matrix"){
+        if(mxb1.get_cols() == 0 || mxb1.get_rows()==0){
+            throw empty_matrix_exception(message);
+        }
+    }
+
 }

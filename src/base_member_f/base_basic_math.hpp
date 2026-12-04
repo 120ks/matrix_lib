@@ -2,7 +2,7 @@
 
 #include "non_member_functions.hpp"
 
-namespace machx
+namespace mach
 {   
     //BASIC MATH OPERATIONS (NON ARITHMETIC)
     template<typename Tmx, typename T>
@@ -28,7 +28,7 @@ namespace machx
     Tmx& Matrix_base<Tmx, T>::exp(){
         auto rows = this->get_rows();
         auto cols = this->get_cols();
-        Matrix<float> exp_arr{rows, cols, machx::E};
+        Matrix<float> exp_arr{rows, cols, mach::E};
         exp_arr.power(*this);
         (*this) = exp_arr;
 

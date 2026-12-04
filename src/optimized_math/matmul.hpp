@@ -8,58 +8,16 @@
 
 
 // Overload for float
-namespace machx{
-    void matmul_ps(const float* __restrict mx1, const float* __restrict mx2, float* __restrict mx3, int ks, int rows, int cols){
-        //MICRO sizes, row, col, k
-        constexpr int ROW_M = 64; //keep divisible by 4, when calling ps 4x16
-        constexpr int COL_M = 64; //KEEP divisible by 16
-        constexpr int K_M = 64; //adjustable
-
-        #pragma omp parallel for collapse(2)
-        for(int row_batch = 0 ; row_batch<rows ; row_batch += ROW_M){
-            for(int col_batch = 0 ; col_batch<cols ; col_batch += COL_M){
-                int row_end = std::min(ROW_M+row_batch, rows);
-                int col_end = std::min(COL_M+col_batch, cols);
-                for(int k_batch{} ; k_batch<ks ; k_batch += K_M){
-                    int local_k = std::min(K_M, ks-k_batch);
-                    
-                    int row = row_batch;
-                    for(; row <= row_end- 4 ; row += 4){
-                        int col = col_batch;
-                        for(; col<=col_end-16 ; col += 16){
-                            machx::micro::prec1::matmul_ps_4x16(&mx1[row*ks+k_batch], &mx2[k_batch*cols + col], &mx3[row*cols + col], cols, ks, local_k);
-                        }
-                        //cols remainer
-                        if(col<col_end){
-                            for(int r = row ; r<row+4 ; r++){
-                                for(int k = k_batch ; k<k_batch+local_k ; k++){
-                                    for(int c = col; c<col_end ; c++){
-                                        mx3[r*cols + c] += mx1[r*ks + k] * mx2[k*cols + c];
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    for(int r = row ; r<row_end ; r++){
-                        for(int k = k_batch ; k<k_batch+local_k ; k++){
-                            for(int c = col_batch; c<col_end ; c++){
-                                mx3[r*cols + c] += mx1[r*ks + k] * mx2[k*cols + c];
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+namespace mach{
     __attribute__((target("avx2,fma")))
-    void matmul_ps_pack(const float* __restrict mx1, const float* __restrict mx2, float* __restrict mx3, int ks, int rows, int cols){
+    void matmul_avx(const float* __restrict mx1, const float* __restrict mx2, float* __restrict mx3, int ks, int rows, int cols){
         //MICRO sizes, row, col, k
         constexpr int ROW_M = 64; //keep divisible by 4, when calling ps 4x16
         constexpr int COL_M = 64; //KEEP divisible by 16
         constexpr int K_M = 64; //adjustable
 
         std::vector<float> mx2p(ks * cols);
-        #pragma omp parallel for collapse(2) schedule(dynamic)
+        #pragma omp parallel for simd collapse(2) proc_bind(close) schedule(dynamic)
         for(int col_batch = 0; col_batch < cols; col_batch += COL_M){
             for(int k_batch = 0; k_batch < ks; k_batch += K_M){
                 int col_end = std::min(COL_M+col_batch, cols);
@@ -79,7 +37,7 @@ namespace machx{
             }
         }
 
-        #pragma omp parallel for collapse(2) schedule(dynamic, 8)
+        #pragma omp parallel for collapse(2) proc_bind(close) schedule(dynamic, 8)
         for(int row_batch = 0 ; row_batch<rows ; row_batch += ROW_M){
             for(int col_batch = 0 ; col_batch<cols ; col_batch += COL_M){
                 int row_end = std::min(ROW_M+row_batch, rows);
@@ -88,12 +46,13 @@ namespace machx{
                     
                     int local_k = std::min(K_M, ks-k_batch);
                     int row = row_batch;
-                    //multithread here potentially (other function)
+                    
+
                     for(; row <= row_end- 4 ; row += 4){
                         int col = col_batch;
                         int local_col = col/16;
                         for(; col<=col_end-16 ; col += 16){
-                            machx::micro::prec1::matmul_ps_4x16_packed(&mx1[row*ks+k_batch], &mx2p[local_col*(ks*16)+k_batch*16], &mx3[row*cols + col], cols, ks, local_k);
+                            mach::micro::prec1::matmul_ps_4x16(&mx1[row*ks+k_batch], &mx2p[local_col*(ks*16)+k_batch*16], &mx3[row*cols + col], cols, ks, local_k);
                             local_col++;
                         }
                         //cols remainer
@@ -107,51 +66,7 @@ namespace machx{
                             }
                         }   
                     }
-                    for(int r = row ; r<row_end ; r++){
-                        for(int k = k_batch ; k<k_batch+local_k ; k++){
-                            for(int c = col_batch; c<col_end ; c++){
-                                mx3[r*cols + c] += mx1[r*ks + k] * mx2[k*cols + c];
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
 
-    void matmul_pd(const double* __restrict mx1, const double* __restrict mx2, double* __restrict mx3, int ks, int rows, int cols){
-        //MICRO sizes, row, col, k
-        constexpr int ROW_M = 32; //keep divisible by 4, when calling ps 4x16
-        constexpr int COL_M = 32; //KEEP divisible by 8
-        constexpr int K_M = 32; //adjustable
-
-        #pragma omp parallel for collapse(2)
-        for(int row_batch = 0 ; row_batch<rows ; row_batch += ROW_M){
-            for(int col_batch = 0 ; col_batch<cols ; col_batch += COL_M){
-                int row_end = std::min(ROW_M+row_batch, rows);
-                int col_end = std::min(COL_M+col_batch, cols);
-                for(int k_batch{} ; k_batch<ks ; k_batch += K_M){
-                    int local_k = std::min(K_M, ks-k_batch);
-
-                    int row = row_batch;
-                    for(; row <= row_end- 4 ; row += 4){
-                        int col = col_batch;
-                        int local_col = 0;
-                        for(; col<=col_end-8 ; col += 8){
-                            machx::micro::prec2::matmul_pd_4x8(&mx1[row*ks+k_batch], &mx2[k_batch*cols + col], &mx3[row*cols + col], cols, ks, local_k);
-                            local_col += 8;
-                        }
-                        //cols remainer
-                        if(col<col_end){
-                            for(int r = row ; r<row+4 ; r++){
-                                for(int k = k_batch ; k<k_batch+local_k ; k++){
-                                    for(int c = col; c<col_end ; c++){
-                                        mx3[r*cols + c] += mx1[r*ks + k] * mx2[k*cols + c];
-                                    }
-                                }
-                            }
-                        }   
-                    }
                     for(int r = row ; r<row_end ; r++){
                         for(int k = k_batch ; k<k_batch+local_k ; k++){
                             for(int c = col_batch; c<col_end ; c++){
@@ -164,13 +79,13 @@ namespace machx{
         }
     }
     __attribute__((target("avx,fma")))
-    void matmul_pd_pack(const double* __restrict mx1, const double* __restrict mx2, double* __restrict mx3, int ks, int rows, int cols){
+    void matmul_avx(const double* __restrict mx1, const double* __restrict mx2, double* __restrict mx3, int ks, int rows, int cols){
         constexpr int ROW_M = 32; //keep div by 4
         constexpr int COL_M = 32; //KEEP div by 8
         constexpr int K_M = 32; //adjustable
 
         std::vector<double> mx2p(ks * cols);
-        #pragma omp parallel for collapse(2)
+        #pragma omp parallel for collapse(2) proc_bind(close) schedule(dynamic, 8)
         for(int col_batch = 0; col_batch < cols; col_batch += COL_M){
             for(int k_batch = 0; k_batch < ks; k_batch += K_M){
                 int col_end = std::min(COL_M+col_batch, cols);
@@ -190,7 +105,7 @@ namespace machx{
             }
         }
         
-        #pragma omp parallel for collapse(2) schedule(dynamic)
+        #pragma omp parallel for collapse(2) proc_bind(close) schedule(dynamic, 8)
         for(int row_batch = 0 ; row_batch<rows ; row_batch += ROW_M){
             for(int col_batch = 0 ; col_batch<cols ; col_batch += COL_M){
                 int row_end = std::min(ROW_M+row_batch, rows);
@@ -203,7 +118,7 @@ namespace machx{
                         int col = col_batch;
                         int local_col = col/8;
                         for(; col<=col_end-8 ; col += 8){
-                            machx::micro::prec2::matmul_pd_4x8_packed(&mx1[row*ks+k_batch], &mx2p[local_col*(ks*8)+k_batch*8], &mx3[row*cols + col], cols, ks, local_k);
+                            mach::micro::prec2::matmul_pd_4x8(&mx1[row*ks+k_batch], &mx2p[local_col*(ks*8)+k_batch*8], &mx3[row*cols + col], cols, ks, local_k);
                             local_col++;
                         }
                         //cols remainer
@@ -222,6 +137,39 @@ namespace machx{
                             for(int c = col_batch; c<col_end ; c++){
                                 mx3[r*cols + c] += mx1[r*ks + k] * mx2[k*cols + c];
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    //needs to be checked
+    template<typename T>
+    requires (std::is_same_v<T, float> || std::is_same_v<T, double>)
+    void matmul_scalar(const T* __restrict mx1, const T* __restrict mx2, T* __restrict mx3, int ks, int rows, int cols){
+        constexpr int ROW_M = 32;
+        constexpr int COL_M = 128; //KEEP divisible by 16
+        constexpr int K_M = 128; //adjustable
+
+
+        #pragma omp parallel for collapse(2) proc_bind(close) schedule(dynamic, 8)
+        for(int row_batch = 0 ; row_batch<rows ; row_batch += ROW_M){
+            for(int col_batch = 0 ; col_batch<cols ; col_batch += COL_M){
+                int row_end = std::min(ROW_M+row_batch, rows);
+                int col_end = std::min(COL_M+col_batch, cols);
+                for(int k_batch = 0 ; k_batch<ks ; k_batch += K_M){
+                    
+                    int k_end = std::min(K_M + k_batch, ks);
+                    //hot loops
+                    for(int r = row_batch ; r<row_end ; r++){
+                        for(int k = k_batch ; k<k_end ; k++){
+                            const auto val = mx1[r*ks + k];
+                            std::transform(&mx3[r*cols+col_batch]
+                                            , &mx3[r*cols + col_end]
+                                            , &mx2[k*cols+col_batch]
+                                            , &mx3[r*cols+col_batch]
+                                            , [val](T x, T y){return x+ y * val;});
                         }
                     }
                 }

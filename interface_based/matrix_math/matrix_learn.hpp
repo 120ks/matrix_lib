@@ -8,7 +8,7 @@
 template<typename T>
 class Matrix;
 
-namespace machx
+namespace mach
 {   
 
     template<typename Tmx, typename T>

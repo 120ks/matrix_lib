@@ -2,7 +2,7 @@
 
 #include "non_member_functions.hpp"
 
-namespace machx
+namespace mach
 {   
     //non linear transformation  
 
@@ -13,7 +13,7 @@ namespace machx
         auto cols = this->get_cols();
 
         long long start{0};
-        auto rank_f = [&](auto self, machx::Mask_view<T> mv) -> void {
+        auto rank_f = [&](auto self, mach::Mask_view<T> mv) -> void {
             if(mv.get_cols() == 0){
                 return;
             }
@@ -64,8 +64,14 @@ namespace machx
                 return;
             }
         };
+        //if cols == 1, and rows > 1, the cols must be made rows*cols and rows = 1
         Matrix<bool> mask{rows, cols, true};
-        rank_f(rank_f, this -> operator[](mask));
+        auto mask_view = this -> operator[](mask);
+        //set here
+        mask_view.rows = 1;
+        mask_view.cols = rows*cols;
+
+        rank_f(rank_f, mask_view);
 
         return static_cast<Tmx&>(*this);
     }
@@ -99,13 +105,13 @@ namespace machx
 
         this->rank();
         this->z_scores();
-        Matrix<double> e_mx{rows, cols, machx::E};
+        Matrix<double> e_mx{rows, cols, mach::E};
         auto power_mx = this->power(2) /= 2;
         power_mx *= -1;
         e_mx.power(power_mx);
         (*this) = e_mx;
 
-        (*this) /= std::sqrt(2*machx::PI);
+        (*this) /= std::sqrt(2*mach::PI);
         return static_cast<Tmx&>(*this);
     }
 }
